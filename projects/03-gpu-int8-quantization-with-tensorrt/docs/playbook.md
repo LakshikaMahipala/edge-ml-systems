@@ -111,4 +111,4 @@ Where FPGA fits (bridge to our FPGA track)
 - TRT optimizes GPU compute.
 - FPGA work starts by making I/O and fixed-point arithmetic correct.
 - Early FPGA performance is bounded by transfer (UART). Use the latency budget tool:
-  python ../01-inference-benchmark-harness/tools/latency_budget.py --help   (latency budget calculator from project 01)
+  python ../01-measuring-inference-speed/tools/latency_budget.py --help   (latency budget calculator from project 01)

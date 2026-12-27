@@ -1,8 +1,10 @@
-# 01 · Inference Benchmark Harness
+# 01 · Measuring inference speed correctly
+
+*Inference Benchmark Harness*
 
 > Tools for measuring ML inference correctly: warm-up, p50/p90/p99 latency, throughput, pre-/post-processing breakdown, host↔device transfer cost and queueing effects. Works with PyTorch and ONNX Runtime.
 
-**Learning path: step 1 of 7** · [All projects](../../README.md) · [Next: 02 TinyML gesture →](../02-tinyml-gesture-esp32)
+**Learning path: step 1 of 7** · [All projects](../../README.md) · [Next: 02 Gesture recognition on ESP32 →](../02-hand-gesture-recognition-on-esp32)
 
 | You will learn | You need first |
 |---|---|
@@ -59,10 +61,10 @@ $$t_p = \frac{-\ln(1-p)}{\mu - \lambda}$$
 
 ## How to run
 ```bash
-pip install -r projects/01-inference-benchmark-harness/requirements.txt
-python projects/01-inference-benchmark-harness/run_timer_selftest.py
-python projects/01-inference-benchmark-harness/run_queue_sim.py --service_ms 20 --arrival_rps 30
-python projects/01-inference-benchmark-harness/run_pytorch_benchmark.py --model resnet18 --device cpu --input_size 224 --warmup 20 --iters 100 --save_json
+pip install -r projects/01-measuring-inference-speed/requirements.txt
+python projects/01-measuring-inference-speed/run_timer_selftest.py
+python projects/01-measuring-inference-speed/run_queue_sim.py --service_ms 20 --arrival_rps 30
+python projects/01-measuring-inference-speed/run_pytorch_benchmark.py --model resnet18 --device cpu --input_size 224 --warmup 20 --iters 100 --save_json
 ```
 All other tools: [`docs/all_commands.md`](docs/all_commands.md). Outputs go to `results/`.
 
@@ -84,4 +86,4 @@ results/        committed measurements
 - [ ] Run the PyTorch vs ONNX Runtime comparison and add the table here
 
 ---
-[All projects](../../README.md) · [Next: 02 TinyML gesture →](../02-tinyml-gesture-esp32)
+[All projects](../../README.md) · [Next: 02 Gesture recognition on ESP32 →](../02-hand-gesture-recognition-on-esp32)

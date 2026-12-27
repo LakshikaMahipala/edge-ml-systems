@@ -1,8 +1,10 @@
-# 02 · TinyML Gesture Recognition on an Arduino Nano ESP32
+# 02 · Hand-gesture recognition on an ESP32
+
+*TinyML Gesture Recognition on an Arduino Nano ESP32*
 
 > A temporal convolutional network (TCN) for hand-gesture recognition from 6-axis IMU data, quantized to INT8 with TensorFlow Lite for an ESP32-S3 microcontroller.
 
-**Learning path: step 2 of 7** · [← 01 Benchmark harness](../01-inference-benchmark-harness) · [All projects](../../README.md) · [Next: 03 TensorRT INT8 →](../03-tensorrt-int8-quantization)
+**Learning path: step 2 of 7** · [← 01 Measuring inference speed](../01-measuring-inference-speed) · [All projects](../../README.md) · [Next: 03 GPU INT8 with TensorRT →](../03-gpu-int8-quantization-with-tensorrt)
 
 | You will learn | You need first |
 |---|---|
@@ -71,4 +73,4 @@ arduino/gesture_classifier/
 - [ ] Static poses (Fist, Thumb Up) are weak: IMU sensors measure motion, not hand shape; try shorter windows and accelerometer-orientation features
 
 ---
-[← 01 Benchmark harness](../01-inference-benchmark-harness) · [All projects](../../README.md) · [Next: 03 TensorRT INT8 →](../03-tensorrt-int8-quantization)
+[← 01 Measuring inference speed](../01-measuring-inference-speed) · [All projects](../../README.md) · [Next: 03 GPU INT8 with TensorRT →](../03-gpu-int8-quantization-with-tensorrt)

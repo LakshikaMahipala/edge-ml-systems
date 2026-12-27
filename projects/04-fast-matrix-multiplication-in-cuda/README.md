@@ -1,8 +1,10 @@
-# 04 · CUDA SGEMM Optimization: from Naive to Register Blocking
+# 04 · Fast matrix multiplication in CUDA
+
+*CUDA SGEMM Optimization: from Naive to Register Blocking*
 
 > Step-by-step FP32 matrix multiplication kernels in CUDA, each verified against cuBLAS and benchmarked across sizes, to show *why* each optimization makes GEMM faster.
 
-**Learning path: step 4 of 7** · [← 03 TensorRT INT8](../03-tensorrt-int8-quantization) · [All projects](../../README.md) · [Next: 05 INT8 FPGA kernels →](../05-fpga-int8-kernels)
+**Learning path: step 4 of 7** · [← 03 GPU INT8 with TensorRT](../03-gpu-int8-quantization-with-tensorrt) · [All projects](../../README.md) · [Next: 05 INT8 hardware on FPGA →](../05-int8-neural-network-hardware-fpga)
 
 | You will learn | You need first |
 |---|---|
@@ -78,4 +80,4 @@ Output columns: `kernel, M, N, K, time_ms, gflops, pct_of_cublas, max_norm_err, 
 - [ ] Tensor-core versions: FP16 WMMA and INT8 (T4 supports both)
 
 ---
-[← 03 TensorRT INT8](../03-tensorrt-int8-quantization) · [All projects](../../README.md) · [Next: 05 INT8 FPGA kernels →](../05-fpga-int8-kernels)
+[← 03 GPU INT8 with TensorRT](../03-gpu-int8-quantization-with-tensorrt) · [All projects](../../README.md) · [Next: 05 INT8 hardware on FPGA →](../05-int8-neural-network-hardware-fpga)

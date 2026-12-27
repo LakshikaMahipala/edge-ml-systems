@@ -1,8 +1,10 @@
-# 05 · INT8 Neural-Network Kernels in SystemVerilog
+# 05 · INT8 neural-network hardware (FPGA)
+
+*INT8 Neural-Network Kernels in SystemVerilog*
 
 > Fully-connected and depthwise-convolution layers in INT8 hardware, checked bit-for-bit against a Python golden model on hundreds of random vectors.
 
-**Learning path: step 5 of 7** · [← 04 CUDA GEMM](../04-cuda-gemm-optimization) · [All projects](../../README.md) · [Next: 06 BNN XNOR-popcount →](../06-fpga-bnn-xnor-popcount)
+**Learning path: step 5 of 7** · [← 04 Matrix multiplication in CUDA](../04-fast-matrix-multiplication-in-cuda) · [All projects](../../README.md) · [Next: 06 Binary NN hardware on FPGA →](../06-binary-neural-network-hardware-fpga)
 
 | You will learn | You need first |
 |---|---|
@@ -78,4 +80,4 @@ docs/     fixed-point & requantization notes · depthwise vs pointwise · latenc
 - [ ] Double-buffered input so the next vector loads while the current one computes (II < latency)
 
 ---
-[← 04 CUDA GEMM](../04-cuda-gemm-optimization) · [All projects](../../README.md) · [Next: 06 BNN XNOR-popcount →](../06-fpga-bnn-xnor-popcount)
+[← 04 Matrix multiplication in CUDA](../04-fast-matrix-multiplication-in-cuda) · [All projects](../../README.md) · [Next: 06 Binary NN hardware on FPGA →](../06-binary-neural-network-hardware-fpga)

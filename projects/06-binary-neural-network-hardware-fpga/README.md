@@ -1,8 +1,10 @@
-# 06 · Binary Neural Network Core: XNOR-Popcount Dot Product in Verilog
+# 06 · Binary neural-network hardware (FPGA)
+
+*Binary Neural Network Core: XNOR-Popcount Dot Product in Verilog*
 
 > The hardware trick behind binary neural networks: a 32-element multiply-accumulate replaced by one XNOR, one popcount and one add.
 
-**Learning path: step 6 of 7** · [← 05 INT8 FPGA kernels](../05-fpga-int8-kernels) · [All projects](../../README.md) · [Next: 07 Gauge reader →](../07-gauge-reader)
+**Learning path: step 6 of 7** · [← 05 INT8 hardware on FPGA](../05-int8-neural-network-hardware-fpga) · [All projects](../../README.md) · [Next: 07 Analog gauge reader →](../07-analog-gauge-reader-on-esp32)
 
 | You will learn | You need first |
 |---|---|
@@ -57,4 +59,4 @@ make sim    # generate vectors + Icarus Verilog simulation
 - [ ] Wider words (64/128 bits per cycle) for higher throughput
 
 ---
-[← 05 INT8 FPGA kernels](../05-fpga-int8-kernels) · [All projects](../../README.md) · [Next: 07 Gauge reader →](../07-gauge-reader)
+[← 05 INT8 hardware on FPGA](../05-int8-neural-network-hardware-fpga) · [All projects](../../README.md) · [Next: 07 Analog gauge reader →](../07-analog-gauge-reader-on-esp32)

@@ -1,8 +1,10 @@
-# 03 · TensorRT FP32 / FP16 / INT8: Accuracy vs Speed on an Affordable GPU
+# 03 · GPU INT8 quantization with TensorRT
+
+*TensorRT FP32 / FP16 / INT8: Accuracy vs Speed on an Affordable GPU*
 
 > How much faster does INT8 TensorRT make a CNN on an NVIDIA T4, and how much accuracy does it cost? Measured end to end, from PyTorch model to calibrated INT8 engine.
 
-**Learning path: step 3 of 7** · [← 02 TinyML gesture](../02-tinyml-gesture-esp32) · [All projects](../../README.md) · [Next: 04 CUDA GEMM →](../04-cuda-gemm-optimization)
+**Learning path: step 3 of 7** · [← 02 Gesture recognition on ESP32](../02-hand-gesture-recognition-on-esp32) · [All projects](../../README.md) · [Next: 04 Matrix multiplication in CUDA →](../04-fast-matrix-multiplication-in-cuda)
 
 | You will learn | You need first |
 |---|---|
@@ -66,4 +68,4 @@ python src/plot_results.py results/t4/results.csv results/t4/accuracy_vs_latency
 - [ ] Repeat on a Jetson Orin Nano (GPU + DLA)
 
 ---
-[← 02 TinyML gesture](../02-tinyml-gesture-esp32) · [All projects](../../README.md) · [Next: 04 CUDA GEMM →](../04-cuda-gemm-optimization)
+[← 02 Gesture recognition on ESP32](../02-hand-gesture-recognition-on-esp32) · [All projects](../../README.md) · [Next: 04 Matrix multiplication in CUDA →](../04-fast-matrix-multiplication-in-cuda)

@@ -1,8 +1,8 @@
-# 07 · Gauge Reader (capstone)
+# 07 · Analog gauge reader on an ESP32
 
 > Reading round analog dial gauges from a camera image on an ESP32-S3: a complete edge-AI product that uses everything from steps 01–06.
 
-**Learning path: step 7 of 7** · [← 06 BNN XNOR-popcount](../06-fpga-bnn-xnor-popcount) · [All projects](../../README.md)
+**Learning path: step 7 of 7** · [← 06 Binary NN hardware on FPGA](../06-binary-neural-network-hardware-fpga) · [All projects](../../README.md)
 
 | You will learn | You need first |
 |---|---|
@@ -57,4 +57,4 @@ results/         metrics, plots, sample predictions
 - Two-needle gauges, reflections and strong perspective are hard; they will be reported as failure cases, not hidden.
 
 ---
-[← 06 BNN XNOR-popcount](../06-fpga-bnn-xnor-popcount) · [All projects](../../README.md)
+[← 06 Binary NN hardware on FPGA](../06-binary-neural-network-hardware-fpga) · [All projects](../../README.md)
