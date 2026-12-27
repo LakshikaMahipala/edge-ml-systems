@@ -1,0 +1,89 @@
+# 01 · Measuring inference speed correctly
+
+*Inference Benchmark Harness*
+
+> Tools for measuring ML inference correctly: warm-up, p50/p90/p99 latency, throughput, pre-/post-processing breakdown, host↔device transfer cost and queueing effects. Works with PyTorch and ONNX Runtime.
+
+**Learning path: step 1 of 7** · [All projects](../../README.md) · [Next: 02 Gesture recognition on ESP32 →](../02-hand-gesture-recognition-on-esp32)
+
+| You will learn | You need first |
+|---|---|
+| Why one "average latency" number is misleading; percentiles; where time really goes in an inference request; why tail latency explodes under load | Python, basic PyTorch |
+
+**Status:** 🟡 Code complete · CPU tools verified (timer self-test, M/M/1 queue simulation, transfer-budget model) · model benchmark results pending
+
+## Key result
+M/M/1 queue simulation, 20 ms service time, 30 requests/s (60 % utilisation):
+
+| | Theory | Simulation |
+|---|---|---|
+| Mean | 50 ms | 50 ms |
+| p50 | 34.7 ms | 34 ms |
+| p90 | 115 ms | 112 ms |
+| p99 | 230 ms | 250 ms |
+
+Even at 60 % load, the slowest 1 % of requests wait about 7× longer than the median. (The small p99 gap is sampling noise in the tail.)
+
+## Problem
+A single average hides most of what matters. Ten requests of 80–120 ms plus one of 900 ms average 177 ms, yet no request took 177 ms. Users feel the **tail** (p99), and on edge devices pre-processing, copies and queueing often cost more than the model itself.
+
+## How it works
+**1. Percentiles, not averages.** Every tool warms up first (caches, JIT, clocks), then times many iterations and reports p50 / p90 / p99 and throughput.
+
+**2. Breakdown.** One request = load → pre-process → copy in → compute → copy out → post-process. Each stage is timed separately, because speeding up compute only helps if compute dominates (Amdahl's law):
+
+$$S = \frac{1}{(1-p) + p/s}$$
+
+If inference is 60 % of the time (p = 0.6) and an accelerator makes it 10× faster (s = 10), the whole request is only 2.17× faster. [`tools/latency_budget.py`](tools/latency_budget.py) computes this bound from measured stage times.
+
+**3. Queueing.** With Poisson arrivals (rate λ) and exponential service (rate μ), response time is exponential with rate μ − λ, so
+
+$$t_p = \frac{-\ln(1-p)}{\mu - \lambda}$$
+
+μ = 50/s, λ = 30/s → p99 = ln(100) / 20 = 230 ms. As λ approaches μ, every percentile goes to infinity.
+
+**4. Transfer budget.** A 1×3×224×224 float32 tensor is 602,112 bytes. Over PCIe Gen3 x16 (~12 GB/s) that is ~0.05 ms, small for one image but significant for big batches and small models.
+
+## Tools
+
+| Tool | Answers |
+|---|---|
+| `run_timer_selftest.py` | Is the timer trustworthy (warm-up, percentiles)? |
+| `run_pytorch_benchmark.py`, `run_onnxruntime_benchmark.py` | Latency and throughput of a model on CPU or GPU |
+| `run_latency_sweep.py` | How latency scales with input size and batch |
+| `run_profile_pytorch.py` | Which operators dominate the time? |
+| `run_preproc_speedup.py`, `cpp_preproc/` | Python vs C++/SIMD image pre-processing (OpenCV + pybind11) |
+| `run_transfer_budget_demo.py` | When does host↔device copying dominate? |
+| `run_queue_sim.py` | How p99 grows with utilisation (M/M/1) |
+| `run_streaming_benchmark.py`, `run_video_decode_benchmark.py` | End-to-end camera/video pipelines |
+| `tools/latency_budget.py` | Best possible speed-up from an accelerator, given stage times |
+| `tools/macs_estimator_block.py` | MAC count of a conv block |
+
+## How to run
+```bash
+pip install -r projects/01-measuring-inference-speed/requirements.txt
+python projects/01-measuring-inference-speed/run_timer_selftest.py
+python projects/01-measuring-inference-speed/run_queue_sim.py --service_ms 20 --arrival_rps 30
+python projects/01-measuring-inference-speed/run_pytorch_benchmark.py --model resnet18 --device cpu --input_size 224 --warmup 20 --iters 100 --save_json
+```
+All other tools: [`docs/all_commands.md`](docs/all_commands.md). Outputs go to `results/`.
+
+## Layout
+```
+run_*.py        one command-line tool per question (table above)
+src/            timer, inference wrappers, pipeline, queue, transfer model, reporting
+cpp_preproc/    C++/OpenCV pre-processing with Python bindings
+tools/          latency budget and MAC estimator
+toolchains/     aarch64 / armv7 cross-compilation
+docker/         reproducible environment
+docs/           methodology, metrics, glossary, profiling and streaming notes, all commands
+results/        committed measurements
+```
+
+## Limitations and next steps
+- [ ] Commit one complete CPU breakdown for ResNet-18 (pre-process / inference / post-process, with a plot)
+- [ ] Commit the Python vs C++ pre-processing speed-up
+- [ ] Run the PyTorch vs ONNX Runtime comparison and add the table here
+
+---
+[All projects](../../README.md) · [Next: 02 Gesture recognition on ESP32 →](../02-hand-gesture-recognition-on-esp32)
