@@ -27,7 +27,7 @@ IMAGENETTE_TO_IMAGENET = {
     "n03417042": 569,  # garbage truck
     "n03425413": 571,  # gas pump
     "n03445777": 574,  # golf ball
-    "n03888605": 701,  # parachute
+    "n03888257": 701,  # parachute
 }
 
 # Standard ImageNet evaluation preprocessing
