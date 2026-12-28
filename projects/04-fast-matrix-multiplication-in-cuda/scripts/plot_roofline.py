@@ -51,7 +51,7 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(7, 4.2))
     ax.loglog(ai, np.minimum(peak, ai * bw), color="#333", lw=2)
     ax.axvline(ridge, ls=":", color="#888")
-    ax.text(ridge * 1.08, peak * 0.03, f"ridge {ridge:.1f} FLOP/B", fontsize=8, color="#555")
+    ax.text(ridge * 1.08, peak * 0.012, f"ridge {ridge:.1f} FLOP/B", fontsize=8, color="#555")
     ax.text(0.04, 0.04 * bw * 1.3, f"DRAM {bw:.0f} GB/s (measured)", fontsize=8, rotation=33, color="#555")
     ax.text(ai[-1], peak * 1.1, f"peak FP32 {peak / 1e3:.2f} TFLOP/s", fontsize=8, ha="right", color="#555")
     colors = {"naive": "#d85a30", "smem_tiled_32": "#ba7517", "register_blocked_64x64": "#534ab7"}

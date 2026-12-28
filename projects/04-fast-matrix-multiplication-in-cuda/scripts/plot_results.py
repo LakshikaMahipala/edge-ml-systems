@@ -32,6 +32,7 @@ def main() -> None:
     for ax in (ax1, ax2):
         ax.set_xticks(sorted(df["M"].unique()))
         ax.get_xaxis().set_major_formatter(plt.ScalarFormatter())
+        ax.get_xaxis().set_minor_formatter(plt.NullFormatter())
         ax.grid(alpha=0.3)
         ax.legend()
 
