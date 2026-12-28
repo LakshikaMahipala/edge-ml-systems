@@ -1,7 +1,7 @@
 torch>=2.1
 torchvision>=0.16
 onnx>=1.15
-tensorrt>=10.0
+tensorrt-cu13==10.16.1.11  # TensorRT 10: TensorRT 11 removed the INT8 calibrator API (use tensorrt-cu12 on CUDA 12)
 numpy
 pandas
 matplotlib

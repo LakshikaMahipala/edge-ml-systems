@@ -11,6 +11,14 @@ from typing import Iterable
 import tensorrt as trt
 import torch
 
+if int(trt.__version__.split(".")[0]) >= 11:
+    raise ImportError(
+        f"TensorRT {trt.__version__} found. This project uses TensorRT 10 INT8 calibrators, which "
+        "TensorRT 11 removed. Install TensorRT 10 for your CUDA version, e.g.\n"
+        "  pip uninstall -y tensorrt tensorrt-cu13 tensorrt-cu13-libs tensorrt-cu13-bindings\n"
+        "  pip install 'tensorrt-cu13==10.16.1.11'   # CUDA 13 (use tensorrt-cu12 for CUDA 12)\n"
+        "then restart the Python session.")
+
 LOGGER = trt.Logger(trt.Logger.WARNING)
 
 

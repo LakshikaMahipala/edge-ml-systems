@@ -96,7 +96,7 @@ For every experiment: top-1 (10 Imagenette classes), top-5 (all 1000 ImageNet cl
 
 On your own NVIDIA GPU:
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt   # TensorRT 10 (TensorRT 11 removed the INT8 calibrator API)
 python src/run_benchmark.py --models resnet18 mobilenet_v3_large --out results/t4
 python src/plot_results.py results/t4/results.csv results/t4/accuracy_vs_latency.png
 ```
