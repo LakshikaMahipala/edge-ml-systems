@@ -1,0 +1,2 @@
+kernel,n,time_ms,bandwidth_GBps,correct
+vector_add,67108864,3.4874,230.9,yes

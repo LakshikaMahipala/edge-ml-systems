@@ -1,0 +1,7 @@
+platform=Kaggle notebook, 2026-12-28
+name, compute_cap, clocks.max.sm [MHz], memory.total [MiB]
+Tesla T4, 7.5, 1590 MHz, 15360 MiB
+Tesla T4, 7.5, 1590 MHz, 15360 MiB
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+cmake version 3.31.10
