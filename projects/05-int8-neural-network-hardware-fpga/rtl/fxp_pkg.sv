@@ -32,4 +32,19 @@ package fxp_pkg;
         return clipped[7:0];
     endfunction
 
+    // TFLite-style requantization with a Q0.31 fixed-point multiplier:
+    //     y = saturate_int8( round_half_up( round_half_up(acc * m0 / 2^31) / 2^n ) )
+    // The real multiplier is m0 * 2^-31 * 2^-n with m0 in [2^30, 2^31), so any scale can be
+    // represented (relative error < 2^-30), not only powers of two. Costs one 32x32 multiplier.
+    function automatic logic signed [7:0] requant_int8_m0(input logic signed [31:0] acc,
+                                                          input logic signed [31:0] m0,
+                                                          input int n);
+        logic signed [63:0] prod;
+        logic signed [31:0] t, clipped;
+        prod    = 64'(acc) * 64'(m0);
+        t       = 32'((prod + (64'sd1 <<< 30)) >>> 31);
+        clipped = saturate(rshift_round(t, n), 8);
+        return clipped[7:0];
+    endfunction
+
 endpackage
