@@ -101,6 +101,18 @@ python src/run_benchmark.py --models resnet18 mobilenet_v3_large --out results/t
 python src/plot_results.py results/t4/results.csv results/t4/accuracy_vs_latency.png
 ```
 
+## Tested environment
+| Component | Version |
+|---|---|
+| GPU | NVIDIA Tesla T4 (Turing, sm_75), 15 GB, Kaggle |
+| NVIDIA driver | 580.178.04 |
+| CUDA (PyTorch build) | 13.0 |
+| PyTorch | 2.11.0+cu130 |
+| TensorRT | **10.16.1.11** (`tensorrt-cu13`), pinned |
+| Python | 3.13 |
+
+**Why TensorRT 10 is pinned:** TensorRT 11 removed the implicit INT8 calibrator API (`IInt8EntropyCalibrator2`, `IInt8MinMaxCalibrator`); INT8 there needs explicitly quantized (Q/DQ) ONNX models. `pip install tensorrt` now installs 11.x, so [`requirements.txt`](requirements.txt) and the notebooks pin 10.16.1.11. The exact versions of every run are written to `results/t4/environment.txt`.
+
 ## Layout
 ```
 src/          data, TensorRT engine builder + calibrator + runner, benchmark, plots

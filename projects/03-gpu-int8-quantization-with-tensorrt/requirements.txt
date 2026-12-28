@@ -1,7 +1,9 @@
-torch>=2.1
-torchvision>=0.16
-onnx>=1.15
-tensorrt-cu13==10.16.1.11  # TensorRT 10: TensorRT 11 removed the INT8 calibrator API (use tensorrt-cu12 on CUDA 12)
-numpy
-pandas
-matplotlib
+# Tested on Kaggle, Tesla T4, CUDA 13.0, Python 3.13 (see README "Tested environment")
+torch>=2.4                  # tested 2.11.0+cu130
+torchvision>=0.19
+onnx>=1.16
+tensorrt-cu13==10.16.1.11   # TensorRT 10 is required: TensorRT 11 removed the INT8 calibrator API.
+                            # On CUDA 12 use tensorrt-cu12==10.16.1.11 instead.
+numpy>=1.26
+pandas>=2.0
+matplotlib>=3.8

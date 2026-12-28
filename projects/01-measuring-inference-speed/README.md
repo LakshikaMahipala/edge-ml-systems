@@ -94,6 +94,18 @@ python projects/01-measuring-inference-speed/run_pytorch_benchmark.py --model re
 ```
 All other tools: [`docs/all_commands.md`](docs/all_commands.md). Outputs go to `results/`.
 
+## Tested environment
+| Component | Version |
+|---|---|
+| Python | 3.13 |
+| OpenCV (C++, for `cpp_preproc`) | 4.6.0 (`libopencv-dev`) |
+| opencv-python | 5.0.0 |
+| pybind11 | 3.1.0 |
+| CMake | ≥ 3.16 (tested 3.31) |
+| Compiler flags | `-O3 -mavx2 -mfma` (AVX2 normalisation path) |
+
+PyTorch / torchvision versions, CPU model and thread count of each run are written to `results/<run>/environment.json`. Dependencies: [`requirements.txt`](requirements.txt).
+
 ## Layout
 ```
 run_*.py        one command-line tool per question (table above)
