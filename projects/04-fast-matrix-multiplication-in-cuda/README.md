@@ -52,7 +52,7 @@ for (int kk = 0; kk < BK; ++kk) {
 A column of 4 values from A and a row of 4 from B produce a 4×4 block of partial sums. The general rule of GPU optimization: move data to a faster, smaller memory once, then reuse it as many times as possible there.
 
 ## Results (NVIDIA T4)
-Measured on Kaggle: Tesla T4 (40 SMs, max SM clock 1,590 MHz), CUDA 13.0. Raw data: [`results/t4/gemm.csv`](results/t4/gemm.csv), [`vector_add.csv`](results/t4/vector_add.csv), [`gpu.txt`](results/t4/gpu.txt).
+Measured on Kaggle: Tesla T4 (40 SMs, max SM clock 1,590 MHz), CUDA 13.0. Raw data: [`results/t4/gemm.csv`](results/t4/gemm.csv), [`vector_add.csv`](results/t4/vector_add.csv), [`gpu.txt`](results/t4/gpu.txt). The executed Kaggle notebook, with every cell output, is in [`results/t4/run_on_kaggle_executed.ipynb`](results/t4/run_on_kaggle_executed.ipynb).
 
 | Size | naive | smem_tiled_32 | register_blocked | cuBLAS | register_blocked as % of cuBLAS |
 |---|---|---|---|---|---|
