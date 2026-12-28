@@ -9,6 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 find_package(OpenCV REQUIRED)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)  # static lib is linked into the Python module
 
 add_library(preproc STATIC
   src/preproc.cpp
@@ -63,14 +64,17 @@ endif()
 # =========================
 # Python extension (pybind11)
 # =========================
-include(FetchContent)
-
-FetchContent_Declare(
-  pybind11
-  GIT_REPOSITORY https://github.com/pybind/pybind11.git
-  GIT_TAG v2.12.0
-)
-FetchContent_MakeAvailable(pybind11)
+# Use an installed pybind11 (pip install pybind11) if present, else download it.
+find_package(pybind11 CONFIG QUIET)
+if(NOT pybind11_FOUND)
+  include(FetchContent)
+  FetchContent_Declare(
+    pybind11
+    GIT_REPOSITORY https://github.com/pybind/pybind11.git
+    GIT_TAG v2.12.0
+  )
+  FetchContent_MakeAvailable(pybind11)
+endif()
 
 pybind11_add_module(cpp_preproc_ext
   python/bindings.cpp

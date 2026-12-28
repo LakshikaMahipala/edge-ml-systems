@@ -66,10 +66,11 @@ Every result is checked against cuBLAS before its time is reported: a kernel pas
 | [`src/vector_add.cu`](src/vector_add.cu) | Measures real DRAM bandwidth (the roofline's slanted line) |
 | [`src/common.cuh`](src/common.cuh) | Error checks, CUDA-event timer, error metric |
 | [`scripts/plot_results.py`](scripts/plot_results.py) | GFLOP/s plot |
+| [`scripts/plot_roofline.py`](scripts/plot_roofline.py) | Roofline: measured bandwidth + peak FP32, each kernel at its analytical arithmetic intensity |
 | [`docs/notes_nsight.md`](docs/notes_nsight.md) | How to profile with Nsight Systems / Compute |
 
 ## How to run
-**No GPU?** Open [`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb) in Google Colab with a T4 runtime.
+**No GPU?** Open [`notebooks/run_on_kaggle.ipynb`](notebooks/run_on_kaggle.ipynb) on Kaggle (GPU T4 or P100, Internet on) and Run All (about 5 minutes). It builds for the detected GPU, runs the bandwidth test and the GEMM sweep, and draws both plots. A Colab version is in [`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb).
 
 With the CUDA Toolkit (11.x or 12.x) and CMake ≥ 3.18:
 ```bash
@@ -93,7 +94,7 @@ results/     committed CSVs and plots
 ```
 
 ## Limitations and next steps
-- [ ] Commit T4 results and a roofline plot (measured GFLOP/s and AI of each kernel)
+- [ ] Commit T4 results and the roofline plot (code ready: `scripts/plot_roofline.py`)
 - [ ] Vectorized `float4` loads and a transposed A tile (avoids shared-memory bank conflicts)
 - [ ] Double buffering (load the next tile while computing the current one)
 - [ ] Tensor-core versions: FP16 WMMA and INT8

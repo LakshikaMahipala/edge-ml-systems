@@ -59,7 +59,33 @@ $$t_p = \frac{-\ln(1-p)}{\mu - \lambda}$$
 | `tools/latency_budget.py` | Best possible speed-up from an accelerator, given stage times |
 | `tools/macs_estimator_block.py` | MAC count of a conv block |
 
+## Main study: where does the time go?
+[`run_end_to_end_study.py`](run_end_to_end_study.py) times one image request end to end (JPEG decode → preprocess → ResNet-18 → softmax + top-5) for three preprocessing paths that produce the same tensor:
+
+| Path | How |
+|---|---|
+| `pil` | PIL decode + torchvision transforms (the usual Python baseline) |
+| `opencv` | OpenCV-Python decode + NumPy normalisation |
+| `cpp` | OpenCV C++ decode + AVX2 normalisation through a pybind11 extension ([`cpp_preproc/`](cpp_preproc)) |
+
+It first checks that all paths give the same tensor (C++ vs OpenCV-Python: max difference 2 × 10⁻⁷), then reports mean / p50 / p90 / p99 per stage, each stage's share of the request, and the speed-up of each path.
+
+**Results:** _pending: run [`notebooks/run_on_kaggle.ipynb`](notebooks/run_on_kaggle.ipynb) (Kaggle CPU, about 10 minutes) and commit `results/e2e_kaggle/`._
+
+**First observation (preprocessing only, on a development machine):** the C++ path is no faster than OpenCV-Python (1.96 ms vs 1.89 ms p50), because OpenCV-Python already runs C++ inside and JPEG decoding dominates. Any C++ gain is expected against the PIL path.
+
 ## How to run
+**On Kaggle (recommended):** open [`notebooks/run_on_kaggle.ipynb`](notebooks/run_on_kaggle.ipynb), Accelerator = None, Internet = on, Run All.
+
+Locally:
+```bash
+# build the C++ extension (needs OpenCV C++ headers, e.g. apt install libopencv-dev)
+pip install pybind11
+cmake -S cpp_preproc -B cpp_preproc/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-O3 -mavx2 -mfma" -Dpybind11_DIR=$(python -m pybind11 --cmakedir)
+cmake --build cpp_preproc/build -j
+PYTHONPATH=cpp_preproc/build python run_end_to_end_study.py --out results/e2e --threads 4
+```
+Other tools:
 ```bash
 pip install -r projects/01-measuring-inference-speed/requirements.txt
 python projects/01-measuring-inference-speed/run_timer_selftest.py
@@ -81,8 +107,8 @@ results/        committed measurements
 ```
 
 ## Limitations and next steps
-- [ ] Commit one complete CPU breakdown for ResNet-18 (pre-process / inference / post-process, with a plot)
-- [ ] Commit the Python vs C++ pre-processing speed-up
+- [ ] Commit the end-to-end study results from Kaggle (breakdown plot, stage table, speed-ups)
+- [x] Fix the C++ extension so it builds (a stray string literal in `preproc.cpp`, a missing `pybind11::literals` in the bindings)
 - [ ] Run the PyTorch vs ONNX Runtime comparison and add the table here
 
 ---
