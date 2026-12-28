@@ -106,6 +106,18 @@ Output columns: `kernel, M, N, K, time_ms, gflops, pct_of_cublas, max_norm_err, 
 
 **Method:** CUDA events around 20 launches after 5 warm-up launches; host↔device copies excluded; inputs uniform in [−1, 1] with fixed seeds.
 
+## Tested environment
+| Component | Version |
+|---|---|
+| GPU | NVIDIA Tesla T4 (Turing, sm_75), 15 GB, Kaggle |
+| NVIDIA driver | 580.178.04 |
+| CUDA Toolkit (nvcc) | 13.0.88 |
+| CMake | 3.31.10 |
+| Host compiler | GCC 13.3.0 |
+| Python (plots only) | 3.13, pandas, matplotlib ([`requirements.txt`](requirements.txt)) |
+
+Any CUDA Toolkit ≥ 11.0 and CMake ≥ 3.18 should build it; set `-DCMAKE_CUDA_ARCHITECTURES` for your GPU.
+
 ## Layout
 ```
 src/         kernels, benchmark, bandwidth test, helpers
