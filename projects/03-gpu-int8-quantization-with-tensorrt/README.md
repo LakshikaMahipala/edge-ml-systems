@@ -65,16 +65,34 @@ _Pending: commit `results/t4/results.csv` and `results/t4/accuracy_vs_latency.pn
 | ResNet-18 | TensorRT | INT8 | – | – | – | – |
 | MobileNetV3-L | TensorRT | INT8 | – | – | – | – |
 
+## Calibration study (E1–E6)
+Does INT8 accuracy depend on how many calibration images are used, and on the calibration algorithm?
+
+| Experiment | Calibration images | Method |
+|---|---|---|
+| E1 | 64 | Entropy |
+| E2 | 256 | Entropy |
+| E3 | 512 | Entropy |
+| E4 | 1024 | Entropy |
+| E5 | 512 | Min-max |
+| E6 | 512 | Percentile (99.99 %) |
+
+For every experiment: top-1 (10 Imagenette classes), top-5 (all 1000 ImageNet classes), mean / p50 / p99 latency, throughput, engine size, activation memory, and **how many layers really run in INT8** (read from the TensorRT engine inspector; layers without an INT8 kernel fall back to FP16/FP32). Each experiment calibrates from scratch, with no shared cache.
+
+**Results:** _pending: `results/t4/calibration_study.csv` and `calibration_study.png`._
+
 ## The code
 | File | What it does |
 |---|---|
 | [`src/data.py`](src/data.py) | Downloads Imagenette, maps its 10 classes to ImageNet indices, builds loaders |
-| [`src/trt_engine.py`](src/trt_engine.py) | `TorchEntropyCalibrator` (feeds calibration batches, caches the result), `build_engine` (FP32/FP16/INT8), `TrtRunner` (inference + latency) for the TensorRT 10 API |
+| [`src/trt_engine.py`](src/trt_engine.py) | Entropy, min-max and percentile calibrators; `build_engine` (FP32/FP16/INT8); `layer_precisions` (INT8 vs fallback layers); `device_memory_mb`; `TrtRunner` (inference + latency) for the TensorRT 10 API |
 | [`src/run_benchmark.py`](src/run_benchmark.py) | Runs the whole experiment and writes `results.csv` |
+| [`src/run_calibration_study.py`](src/run_calibration_study.py) | Experiments E1–E6 |
 | [`src/plot_results.py`](src/plot_results.py) | Accuracy-vs-latency and throughput plots |
+| [`src/plot_calibration.py`](src/plot_calibration.py) | Accuracy vs calibration size and algorithm |
 
 ## How to run
-**Easiest:** open [`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb) in Google Colab with a T4 runtime and run all cells.
+**Easiest:** open [`notebooks/run_on_kaggle.ipynb`](notebooks/run_on_kaggle.ipynb) on Kaggle (GPU T4, Internet on) and Run All: main benchmark + calibration study, about 30–40 minutes. A Colab version is in [`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb).
 
 On your own NVIDIA GPU:
 ```bash
@@ -93,7 +111,7 @@ results/      committed measurements
 
 ## Limitations and next steps
 - [ ] Commit T4 results
-- [ ] Compare calibration set sizes (64 / 256 / 1024 images) and calibrators (entropy vs min-max vs percentile)
+- [x] Calibration study code: set sizes 64 / 256 / 512 / 1024 and entropy / min-max / percentile (results pending)
 - [ ] Per-layer sensitivity: keep the most error-prone layers in FP16
 - [ ] Repeat on a Jetson Orin Nano (GPU + DLA)
 

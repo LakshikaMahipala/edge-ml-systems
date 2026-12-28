@@ -14,15 +14,10 @@ import torch
 LOGGER = trt.Logger(trt.Logger.WARNING)
 
 
-class TorchEntropyCalibrator(trt.IInt8EntropyCalibrator2):
-    """Feeds calibration batches to TensorRT for INT8 post-training quantization.
+class _CalibratorMixin:
+    """Shared batch feeding and cache handling for every calibrator type."""
 
-    Entropy calibration picks, for each tensor, the clipping range that minimises
-    the KL divergence between the FP32 activation histogram and its INT8 version.
-    """
-
-    def __init__(self, batches: Iterable[torch.Tensor], batch_size: int, cache_file: Path):
-        super().__init__()
+    def _setup(self, batches: Iterable[torch.Tensor], batch_size: int, cache_file: Path):
         self._batches = iter(batches)
         self._batch_size = batch_size
         self._cache_file = Path(cache_file)
@@ -49,6 +44,59 @@ class TorchEntropyCalibrator(trt.IInt8EntropyCalibrator2):
         self._cache_file.write_bytes(bytes(cache))
 
 
+class TorchEntropyCalibrator(_CalibratorMixin, trt.IInt8EntropyCalibrator2):
+    """Entropy calibration: for each tensor, pick the clipping range that minimises the
+    KL divergence between the FP32 activation histogram and its INT8 version."""
+
+    def __init__(self, batches, batch_size, cache_file):
+        trt.IInt8EntropyCalibrator2.__init__(self)
+        self._setup(batches, batch_size, cache_file)
+
+
+class TorchMinMaxCalibrator(_CalibratorMixin, trt.IInt8MinMaxCalibrator):
+    """Min-max calibration: the range covers every observed activation (outliers included)."""
+
+    def __init__(self, batches, batch_size, cache_file):
+        trt.IInt8MinMaxCalibrator.__init__(self)
+        self._setup(batches, batch_size, cache_file)
+
+
+if hasattr(trt, "IInt8LegacyCalibrator"):  # deprecated in TensorRT 10, may be removed later
+    class TorchPercentileCalibrator(_CalibratorMixin, trt.IInt8LegacyCalibrator):
+        """Percentile calibration (TensorRT legacy calibrator): clip at the given quantile of
+        the absolute activation values, e.g. 0.9999 keeps all but the largest 0.01 %."""
+
+        def __init__(self, batches, batch_size, cache_file, quantile: float = 0.9999):
+            trt.IInt8LegacyCalibrator.__init__(self)
+            self._setup(batches, batch_size, cache_file)
+            self._quantile = quantile
+
+        def get_quantile(self) -> float:
+            return self._quantile
+
+        def get_regression_cutoff(self) -> float:
+            return 1.0
+
+        def read_histogram_cache(self, length):  # noqa: ARG002
+            return None
+
+        def write_histogram_cache(self, data, length) -> None:  # noqa: ARG002
+            return None
+else:
+    TorchPercentileCalibrator = None
+
+
+CALIBRATORS = {"entropy": TorchEntropyCalibrator, "minmax": TorchMinMaxCalibrator}
+if TorchPercentileCalibrator is not None:
+    CALIBRATORS["percentile"] = TorchPercentileCalibrator
+
+
+def make_calibrator(kind: str, batches, batch_size: int, cache_file: Path):
+    if kind not in CALIBRATORS:
+        raise ValueError(f"unknown calibrator {kind}; choose from {list(CALIBRATORS)}")
+    return CALIBRATORS[kind](batches, batch_size, cache_file)
+
+
 def build_engine(onnx_path: Path, precision: str, max_batch: int, input_shape=(3, 224, 224),
                  calibrator: trt.IInt8Calibrator | None = None, workspace_gb: float = 2.0) -> bytes:
     """Returns a serialized engine. precision is 'fp32', 'fp16' or 'int8'."""
@@ -63,6 +111,7 @@ def build_engine(onnx_path: Path, precision: str, max_batch: int, input_shape=(3
         raise RuntimeError(f"ONNX parse failed:\n{errors}")
 
     config = builder.create_builder_config()
+    config.profiling_verbosity = trt.ProfilingVerbosity.DETAILED  # lets us inspect layer precisions
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, int(workspace_gb * (1 << 30)))
 
     input_name = network.get_input(0).name
@@ -86,6 +135,46 @@ def build_engine(onnx_path: Path, precision: str, max_batch: int, input_shape=(3
     if serialized is None:
         raise RuntimeError(f"engine build failed for {precision}")
     return bytes(serialized)
+
+
+def layer_precisions(engine_bytes: bytes) -> dict:
+    """Counts engine layers by output data type, to check whether an INT8 engine really runs
+    in INT8 or silently falls back to FP16/FP32 for some layers.
+
+    Returns {"int8": n, "fp16": n, "fp32": n, "other": n, "layers": [...]}.
+    """
+    import json
+
+    runtime = trt.Runtime(LOGGER)
+    engine = runtime.deserialize_cuda_engine(engine_bytes)
+    inspector = engine.create_engine_inspector()
+    info = json.loads(inspector.get_engine_information(trt.LayerInformationFormat.JSON))
+    counts = {"int8": 0, "fp16": 0, "fp32": 0, "other": 0}
+    layers = []
+    for layer in info.get("Layers", []):
+        if not isinstance(layer, dict):
+            continue
+        text = json.dumps(layer.get("Outputs", layer)).lower()
+        if "int8" in text:
+            kind = "int8"
+        elif "half" in text or "fp16" in text:
+            kind = "fp16"
+        elif "float" in text or "fp32" in text:
+            kind = "fp32"
+        else:
+            kind = "other"
+        counts[kind] += 1
+        layers.append({"name": layer.get("Name", "?"), "type": layer.get("LayerType", "?"), "precision": kind})
+    return {**counts, "layers": layers}
+
+
+def device_memory_mb(engine_bytes: bytes) -> float:
+    """Activation (scratch) memory the engine needs at run time, in MB."""
+    engine = trt.Runtime(LOGGER).deserialize_cuda_engine(engine_bytes)
+    size = getattr(engine, "device_memory_size_v2", None)
+    if size is None:
+        size = engine.device_memory_size
+    return size / 1e6
 
 
 class TrtRunner:

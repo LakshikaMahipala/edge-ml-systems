@@ -10,3 +10,4 @@ venv/
 # Generated outputs
 inference_bench/outputs/
 inference_bench/data/
+cpp_preproc/build/

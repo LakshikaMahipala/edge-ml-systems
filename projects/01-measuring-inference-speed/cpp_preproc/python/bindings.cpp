@@ -1,9 +1,12 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
 
+#include <cstring>
+
 #include "preproc.hpp"
 
 namespace py = pybind11;
+using namespace pybind11::literals;
 
 static py::array_t<float> tensor_to_numpy(const preproc::Tensor& t) {
   // Create numpy array with shape (N, C, H, W)
@@ -24,11 +27,6 @@ static py::array_t<float> tensor_to_numpy(const preproc::Tensor& t) {
 
 PYBIND11_MODULE(cpp_preproc_ext, m) {
   m.doc() = "C++ preprocessing extension: load/resize/normalize -> NCHW float32";
-
-  py::class_<preproc::NormalizeParams>(m, "NormalizeParams")
-      .def(py::init<>())
-      .def_readwrite("mean", &preproc::NormalizeParams::mean)
-      .def_readwrite("std", &preproc::NormalizeParams::std);
 
   m.def(
       "load_resize_normalize",

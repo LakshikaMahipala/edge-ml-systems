@@ -43,19 +43,6 @@ Tensor load_resize_normalize(
   t.w = out_w;
   t.data.resize(static_cast<size_t>(t.n) * t.c * t.h * t.w);
 
-  // HWC -> CHW + normalize
-  "
-  for (int y = 0; y < out_h; ++y) {
-    const cv::Vec3f* row = f32.ptr<cv::Vec3f>(y);
-    for (int x = 0; x < out_w; ++x) {
-      const cv::Vec3f px = row[x]; // RGB in [0,1]
-      for (int c = 0; c < 3; ++c) {
-        float v = (px[c] - norm.mean[c]) / norm.std[c];
-        t.data[idx_nchw(0, c, y, x, t.c, t.h, t.w)] = v;
-      }
-    }
-  }
-  "
   // f32 is CV_32FC3 (RGB, HWC)
   // We will call SIMD-aware conversion+normalize into CHW.
   const float* hwc_ptr = reinterpret_cast<const float*>(f32.data);
