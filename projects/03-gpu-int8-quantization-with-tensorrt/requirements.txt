@@ -2,6 +2,7 @@
 torch>=2.4                  # tested 2.11.0+cu130
 torchvision>=0.19
 onnx>=1.16
+onnxscript>=0.2         # needed by the PyTorch >= 2.9 ONNX exporter
 tensorrt-cu13==10.16.1.11   # TensorRT 10 is required: TensorRT 11 removed the INT8 calibrator API.
                             # On CUDA 12 use tensorrt-cu12==10.16.1.11 instead.
 numpy>=1.26
