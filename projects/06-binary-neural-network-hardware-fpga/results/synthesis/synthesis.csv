@@ -1,0 +1,5 @@
+design,description,xilinx_lut,xilinx_ff,xilinx_dsp48,xilinx_carry4,ecp5_lut4,ecp5_ff,ecp5_mult18,ecp5_fmax_mhz
+syn_bnn_dot32,"binary dot, 32 bits / cycle",158,132,0,11,272,132,0,70.94
+syn_bnn_dot64,"binary dot, 64 bits / cycle",263,196,0,11,471,196,0,57.3
+syn_bnn_dot128,"binary dot, 128 bits / cycle",431,324,0,12,849,324,0,49.22
+syn_bnn_layer16,"binary layer, 16 neurons, 32 bits / cycle",2850,2101,0,224,4585,2101,0,58.24

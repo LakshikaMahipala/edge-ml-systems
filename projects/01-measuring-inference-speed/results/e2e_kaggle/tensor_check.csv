@@ -1,0 +1,4 @@
+path,shape,dtype,max_abs_diff_vs_opencv
+pil,1x3x224x224,float32,0.0697
+opencv,1x3x224x224,float32,0.0
+cpp,1x3x224x224,float32,5.96e-08

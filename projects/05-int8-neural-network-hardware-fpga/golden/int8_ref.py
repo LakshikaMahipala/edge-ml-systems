@@ -36,6 +36,38 @@ def requant_int8(acc, shift: int) -> np.ndarray:
     return saturate(rshift_round(acc, shift), 8).astype(np.int8)
 
 
+# ---------------------------------------------------------------------------
+# TFLite-style requantization: real multiplier M = m0 * 2**-31 * 2**-n
+# ---------------------------------------------------------------------------
+
+def quantize_multiplier(m: float) -> tuple[int, int]:
+    """Writes a real multiplier 0 < m < 1 as m0 * 2**-31 * 2**-n with m0 in [2**30, 2**31).
+
+    m0 is a Q0.31 fixed-point number (31 fractional bits), so m is represented with a
+    relative error below 2**-31 instead of the up-to-41 % error of a pure power of two.
+    """
+    if not 0.0 < m < 1.0:
+        raise ValueError("multiplier must be in (0, 1)")
+    q, e = np.frexp(m)                 # m = q * 2**e, q in [0.5, 1)
+    m0 = int(round(q * (1 << 31)))
+    if m0 == (1 << 31):                # q rounded up to 1.0
+        m0 //= 2
+        e += 1
+    return m0, -int(e)
+
+
+def requant_int8_m0(acc, m0: int, n: int) -> np.ndarray:
+    """y = clip( round( round(acc * m0 / 2**31) / 2**n ), -128, 127 ), both roundings half-up.
+
+    Same as TFLite / gemmlowp (SaturatingRoundingDoublingHighMul + RoundingDivideByPOT),
+    except that ties round half up instead of half away from zero, which is cheaper in
+    hardware and differs only when a value lies exactly halfway between two integers.
+    """
+    prod = np.asarray(acc, dtype=np.int64) * np.int64(m0)      # |prod| < 2**62
+    t = (prod + (1 << 30)) >> 31                               # Q31 multiply, round half up
+    return saturate(rshift_round(t, n), 8).astype(np.int8)
+
+
 def _check_int32(acc: np.ndarray) -> None:
     if acc.min() < INT32_MIN or acc.max() > INT32_MAX:
         raise OverflowError("accumulator exceeds int32: the RTL would wrap around")

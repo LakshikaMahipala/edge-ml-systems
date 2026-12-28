@@ -1,0 +1,13 @@
+{
+  "platform": "Kaggle notebook (CPU only), 2026-12-28",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+  "logical_cpus": 4,
+  "torch": "2.11.0+cu130",
+  "torch_threads": 4,
+  "opencv_cpp": "4.6.0",
+  "compiler": "GCC 13.3.0, -O3 -mavx2 -mfma",
+  "warmup": 20,
+  "iters": 300,
+  "percentile_method": "numpy linear interpolation",
+  "commit": "a06a431"
+}

@@ -1,0 +1,6 @@
+design,description,xilinx_lut,xilinx_ff,xilinx_dsp48,xilinx_carry4,ecp5_lut4,ecp5_ff,ecp5_mult18,ecp5_fmax_mhz
+syn_fc_parallel,"FC 16->8, fully parallel",176,64,128,72,11784,1472,128,nan
+syn_fc_sequential,"FC 16->8, sequential",771,1679,8,89,1630,1735,8,62.4
+syn_int8_dot32,INT8 32-element dot product,22,8,32,9,2012,520,32,34.83
+syn_requant_shift,requant: power-of-two shift,22,33,0,9,36,33,0,95.85
+syn_requant_m0,requant: M0 x 2^-n,249,13,4,35,552,77,4,33.61

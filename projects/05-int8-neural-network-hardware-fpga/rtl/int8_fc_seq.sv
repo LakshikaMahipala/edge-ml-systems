@@ -17,6 +17,11 @@ module int8_fc_seq #(
     parameter int SHIFT  = 8,
     parameter     W_FILE = "vectors/fc_weights.hex",
     parameter     B_FILE = "vectors/fc_bias.hex"
+    // 0: weights/biases are ROMs from W_FILE/B_FILE (used by the testbenches).
+    // 1: weights/biases come from the w_flat/b_flat ports, i.e. a register file loaded
+    //    at run time. Synthesis uses 1, otherwise the tool folds the constant weights
+    //    into the multipliers and the area numbers would not describe a real accelerator.
+    ,parameter bit W_FROM_PORT = 1'b0
 ) (
     input  logic             clk,
     input  logic             rst,     // synchronous, active high
@@ -24,16 +29,20 @@ module int8_fc_seq #(
     input  logic [IN*8-1:0]  x_flat,
     output logic             busy,
     output logic             done,
-    output logic [OUT*8-1:0] y_flat
+    output logic [OUT*8-1:0] y_flat,
+    input  logic [OUT*IN*8-1:0] w_flat,   // used only when W_FROM_PORT = 1
+    input  logic [OUT*32-1:0]   b_flat
 );
     import fxp_pkg::*;
 
     logic signed [7:0]  w_rom[OUT*IN];
     logic signed [31:0] b_rom[OUT];
-    initial begin
-        $readmemh(W_FILE, w_rom);
-        $readmemh(B_FILE, b_rom);
-    end
+    generate if (!W_FROM_PORT) begin : g_rom
+        initial begin
+            $readmemh(W_FILE, w_rom);
+            $readmemh(B_FILE, b_rom);
+        end
+    end endgenerate
 
     typedef enum logic [1:0] {IDLE, MAC, FINISH} state_t;
     state_t state;
@@ -54,13 +63,13 @@ module int8_fc_seq #(
             done <= 1'b0;
             case (state)
                 IDLE: if (start) begin
-                    for (int j = 0; j < OUT; j++) acc[j] <= b_rom[j];
+                    for (int j = 0; j < OUT; j++) acc[j] <= W_FROM_PORT ? $signed(b_flat[32*j +: 32]) : b_rom[j];
                     idx   <= '0;
                     state <= MAC;
                 end
                 MAC: begin
                     for (int j = 0; j < OUT; j++)
-                        acc[j] <= acc[j] + x_cur * w_rom[j*IN + idx];
+                        acc[j] <= acc[j] + x_cur * (W_FROM_PORT ? $signed(w_flat[8*(j*IN + idx) +: 8]) : w_rom[j*IN + idx]);
                     if (idx == IN - 1) state <= FINISH;
                     else idx <= idx + 1'b1;
                 end

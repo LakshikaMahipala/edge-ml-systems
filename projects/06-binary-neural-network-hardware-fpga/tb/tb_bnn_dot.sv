@@ -14,8 +14,8 @@ module tb_bnn_dot;
     logic done;
     logic signed [31:0] acc_out;
 
-    logic [31:0] a_mem[N*N_WORDS];
-    logic [31:0] w_mem[N*N_WORDS];
+    logic [WORD_W-1:0] a_mem[N*N_WORDS];
+    logic [WORD_W-1:0] w_mem[N*N_WORDS];
     logic [31:0] acc_exp[N];
     int errors = 0;
 
@@ -55,7 +55,7 @@ module tb_bnn_dot;
                 errors++;
             end
         end
-        if (errors == 0) $display("PASS tb_bnn_dot: %0d dot products of %0d bits", N, N_BITS);
+        if (errors == 0) $display("PASS tb_bnn_dot: %0d dot products of %0d bits (WORD_W=%0d, %0d cycles each)", N, N_BITS, WORD_W, N_WORDS);
         else $display("FAIL tb_bnn_dot: %0d mismatches", errors);
         $finish;
     end

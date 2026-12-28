@@ -1,0 +1,9 @@
+layers,500
+median_sqnr_pot_db,36.281
+median_sqnr_m0_db,37.141
+median_gain_db,0.818
+max_gain_db,3.940
+layers_where_m0_better_pct,96.000
+median_requant_sqnr_pot_db,39.810
+median_requant_sqnr_m0_db,41.881
+median_int8_range_used_pot_pct,78.740

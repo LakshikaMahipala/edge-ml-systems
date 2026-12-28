@@ -17,12 +17,24 @@ module xnor_popcount_dot #(
 );
     wire [WORD_W-1:0] xnor_bits = ~(a_word ^ w_word);
 
-    // only WORD_W=32 supported here
-    wire [5:0] pc;
-    popcount32 u_pc(.x(xnor_bits[31:0]), .count(pc));
+    // WORD_W can be any multiple of 32: one 32-bit popcount tree per 32 bits, then a sum.
+    localparam integer N_PC = WORD_W / 32;
+    wire [5:0] pc_part [0:N_PC-1];
+    genvar g;
+    generate
+        for (g = 0; g < N_PC; g = g + 1) begin : GEN_PC
+            popcount32 u_pc (.x(xnor_bits[32*g +: 32]), .count(pc_part[g]));
+        end
+    endgenerate
+    integer k;
+    reg [15:0] pc;
+    always @* begin
+        pc = 16'd0;
+        for (k = 0; k < N_PC; k = k + 1) pc = pc + pc_part[k];
+    end
 
-    // signed contribution: 2*pc - WORD_W
-    wire signed [31:0] contrib = $signed({1'b0, pc}) * 2 - WORD_W;
+    // signed contribution of this word: 2*popcount - WORD_W
+    wire signed [31:0] contrib = $signed({16'd0, pc}) * 2 - WORD_W;
 
     reg signed [31:0] acc;
 

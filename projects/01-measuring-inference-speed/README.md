@@ -10,7 +10,7 @@
 |---|---|
 | Why one "average latency" number is misleading; percentiles; where time really goes in an inference request; why tail latency explodes under load | Python, basic PyTorch |
 
-**Status:** 🟡 Code complete · CPU tools verified (timer self-test, M/M/1 queue simulation, transfer-budget model) · model benchmark results pending
+**Status:** ✅ End-to-end study measured on Kaggle CPU (Intel Xeon 2.0 GHz, 4 vCPUs) · CPU tools verified (timer self-test, M/M/1 queue simulation, transfer-budget model)
 
 ## Key result
 M/M/1 queue simulation, 20 ms service time, 30 requests/s (60 % utilisation):
@@ -70,9 +70,23 @@ $$t_p = \frac{-\ln(1-p)}{\mu - \lambda}$$
 
 It first checks that all paths give the same tensor (C++ vs OpenCV-Python: max difference 2 × 10⁻⁷), then reports mean / p50 / p90 / p99 per stage, each stage's share of the request, and the speed-up of each path.
 
-**Results:** _pending: run [`notebooks/run_on_kaggle.ipynb`](notebooks/run_on_kaggle.ipynb) (Kaggle CPU, about 10 minutes) and commit `results/e2e_kaggle/`._
+**Results** (Kaggle CPU, Intel Xeon @ 2.0 GHz, 4 vCPUs, PyTorch 2.11 with 4 threads, 300 requests after 20 warm-up; raw data in [`results/e2e_kaggle/`](results/e2e_kaggle), executed notebook: [`run_on_kaggle_executed.ipynb`](results/e2e_kaggle/run_on_kaggle_executed.ipynb)):
 
-**First observation (preprocessing only, on a development machine):** the C++ path is no faster than OpenCV-Python (1.96 ms vs 1.89 ms p50), because OpenCV-Python already runs C++ inside and JPEG decoding dominates. Any C++ gain is expected against the PIL path.
+| Path | Preprocess p50 | Inference p50 | Postprocess p50 | End-to-end p50 | End-to-end p99 | Preprocess share | Preprocess speed-up |
+|---|---|---|---|---|---|---|---|
+| PIL + torchvision | 5.03 ms | 30.53 ms | 0.07 ms | 35.65 ms | 41.89 ms | 14.1 % | 1.00× |
+| OpenCV-Python | 3.40 ms | 31.00 ms | 0.07 ms | 34.53 ms | 43.95 ms | 9.9 % | 1.48× |
+| **C++ (OpenCV + AVX2)** | **2.90 ms** | 30.51 ms | 0.07 ms | **33.50 ms** | 43.84 ms | 8.7 % | **1.74×** |
+
+![Breakdown](results/e2e_kaggle/breakdown.png)
+
+**Tensor check:** C++ and OpenCV-Python give the same tensor (max difference 6 × 10⁻⁸); PIL differs by up to 0.07 because its bilinear resize filters differently.
+
+**What the numbers show (Amdahl's law in practice)**
+1. **C++ makes preprocessing 1.74× faster, but the request only 1.06× faster** (35.65 → 33.50 ms), because preprocessing is just 14 % of the request. With p = 0.141 and s = 1.74, Amdahl predicts 1 / (0.859 + 0.141/1.74) = 1.064×, exactly what was measured.
+2. **Inference is 86–91 % of the time on this CPU**, so the next gains must come from the model (INT8, a smaller network, ONNX Runtime), not from preprocessing.
+3. **C++ beats OpenCV-Python by only 15 %** (3.40 → 2.90 ms): OpenCV-Python already runs C++ inside; the remaining gain is the AVX2 normalisation and fewer NumPy temporaries. Most of the preprocessing time is JPEG decoding.
+4. **p99 is 20–30 % above p50** for every path: the tail comes from inference (PyTorch thread scheduling on shared vCPUs), not preprocessing.
 
 ## How to run
 **On Kaggle (recommended):** open [`notebooks/run_on_kaggle.ipynb`](notebooks/run_on_kaggle.ipynb), Accelerator = None, Internet = on, Run All.
@@ -119,7 +133,8 @@ results/        committed measurements
 ```
 
 ## Limitations and next steps
-- [ ] Commit the end-to-end study results from Kaggle (breakdown plot, stage table, speed-ups)
+- [x] End-to-end study results from Kaggle (breakdown plot, stage table, speed-ups)
+- [ ] Repeat with ONNX Runtime and an INT8 model, where inference is smaller and preprocessing matters more
 - [x] Fix the C++ extension so it builds (a stray string literal in `preproc.cpp`, a missing `pybind11::literals` in the bindings)
 - [ ] Run the PyTorch vs ONNX Runtime comparison and add the table here
 

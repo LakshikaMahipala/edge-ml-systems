@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from int8_ref import (dwconv1d_int8, fc_int8, fxp_mul, quantize_fc_layer,
-                      requant_int8, rshift_round)
+                      quantize_multiplier, requant_int8, requant_int8_m0, rshift_round)
 
 
 @pytest.mark.parametrize("x, s, expected", [
@@ -63,3 +63,32 @@ def test_quantized_layer_is_close_to_float():
     y_int = fc_int8(x_q, w_q, b_q, shift).astype(np.float64) * y_scale
     # Error stays within a couple of output steps (LSBs)
     assert np.max(np.abs(y_int - y_float)) < 2 * y_scale
+
+
+@pytest.mark.parametrize("m", [0.5, 0.75, 0.0123, 1 / 3, 2.0**-20, 0.999999])
+def test_quantize_multiplier_is_exact_to_31_bits(m):
+    m0, n = quantize_multiplier(m)
+    assert (1 << 30) <= m0 < (1 << 31) and n >= 0
+    assert abs(m0 * 2.0**-31 * 2.0**-n - m) / m < 2.0**-30
+
+
+def test_requant_m0_matches_float_rounding():
+    rng = np.random.default_rng(1)
+    acc = rng.integers(-(1 << 20), 1 << 20, size=20000)
+    for m in (0.003, 0.0371, 0.5):
+        m0, n = quantize_multiplier(m)
+        y = requant_int8_m0(acc, m0, n).astype(np.int64)
+        ref = np.clip(np.floor(acc * m + 0.5), -128, 127)
+        assert np.mean(y == ref) > 0.999      # differs only in rare double-rounding ties
+        assert np.abs(y - ref).max() <= 1
+
+
+def test_requant_m0_double_rounding_vs_single_shift():
+    """For M = 2**-8 the M0 path rounds twice (acc/2, then /2**7). That can differ from one
+    rounding (acc >> 8) by exactly 1 LSB, only when acc/2 lands on .5: the known
+    double-rounding effect of TFLite-style requantization."""
+    acc = np.arange(-40000, 40000)
+    m0, n = quantize_multiplier(2.0**-8)
+    assert (m0, n) == (1 << 30, 7)
+    d = requant_int8_m0(acc, m0, n).astype(int) - requant_int8(acc, 8).astype(int)
+    assert np.abs(d).max() <= 1 and np.mean(d == 0) > 0.99
