@@ -29,9 +29,22 @@ from trt_engine import TrtRunner, build_engine, device_memory_mb, layer_precisio
 
 
 def export_onnx(model: torch.nn.Module, path: Path) -> None:
+    """Exports a single self-contained .onnx file with a dynamic batch dimension.
+
+    PyTorch >= 2.9 defaults to the dynamo exporter (needs `onnxscript`) and may write the
+    weights to a separate .data file; TensorRT is simplest with one file, so we ask the
+    classic exporter first and fall back to dynamo with external_data=False.
+    """
     x = torch.randn(1, 3, 224, 224)
-    torch.onnx.export(model, x, str(path), opset_version=17, input_names=["input"],
-                      output_names=["logits"], dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}})
+    kwargs = dict(input_names=["input"], output_names=["logits"],
+                  dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}})
+    try:
+        torch.onnx.export(model, x, str(path), opset_version=17, dynamo=False, **kwargs)
+    except TypeError:  # PyTorch < 2.5 has no `dynamo` argument
+        torch.onnx.export(model, x, str(path), opset_version=17, **kwargs)
+    except Exception as e:  # classic exporter unavailable: use dynamo
+        print(f"# classic ONNX exporter failed ({type(e).__name__}: {e}); using dynamo exporter")
+        torch.onnx.export(model, x, str(path), opset_version=18, dynamo=True, external_data=False, **kwargs)
 
 
 @torch.no_grad()
