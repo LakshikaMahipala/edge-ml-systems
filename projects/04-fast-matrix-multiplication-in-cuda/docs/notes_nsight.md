@@ -21,7 +21,7 @@ Use it when you want to know:
 Outputs:
 - per-kernel performance metrics and roofline-style hints
 
-Golden rule: profile in two phases
+Main rule: profile in two phases
 Phase A: nsys first (macro)
 - find the expensive kernels and sync points
 Phase B: ncu second (micro)

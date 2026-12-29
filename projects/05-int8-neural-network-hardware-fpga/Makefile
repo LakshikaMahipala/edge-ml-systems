@@ -1,8 +1,9 @@
-# INT8 FPGA kernels: golden model, test vectors and RTL simulation (Icarus Verilog).
-#   make test     -> Python golden-model unit tests
+# INT8 FPGA kernels: reference model, test vectors and RTL simulation (Icarus Verilog).
+#   make test     -> Python reference-model unit tests
 #   make vectors  -> generate test vectors + expected outputs
 #   make sim      -> simulate all testbenches (needs iverilog >= 11)
-#   make all      -> everything
+#   make uart     -> simulate the UART echo and the framed UART protocol
+#   make all      -> test + sim + uart
 
 PYTHON  ?= python3
 IVERILOG = iverilog -g2012 -Wall -I vectors
@@ -16,14 +17,14 @@ tb_int8_fc_seq_SRC   = rtl/int8_fc_seq.sv tb/fc_seq_protocol_checker.sv
 tb_dwconv1d_int8_SRC = rtl/dwconv1d_int8.sv
 tb_requant_m0_SRC    =
 
-.PHONY: all test vectors sim clean
-all: test sim
+.PHONY: all test vectors sim uart clean
+all: test sim uart
 
 test:
-	cd golden && $(PYTHON) -m pytest -q
+	cd reference && $(PYTHON) -m pytest -q
 
-vectors/config.svh: golden/gen_vectors.py golden/int8_ref.py
-	cd golden && $(PYTHON) gen_vectors.py --out ../vectors
+vectors/config.svh: reference/gen_vectors.py reference/int8_ref.py
+	cd reference && $(PYTHON) gen_vectors.py --out ../vectors
 
 vectors: vectors/config.svh
 
@@ -42,6 +43,13 @@ sim: vectors
 	  grep -q "^PASS" $(BUILD)/$$tb.log; \
 	done
 	@echo "All RTL testbenches passed."
+
+uart:
+	@mkdir -p $(BUILD)
+	@set -e; for d in uart_echo uart_frame_protocol; do \
+	  bash uart/$$d/scripts/sim_iverilog.sh | tee $(BUILD)/$$d.log; \
+	  grep -q "^PASS" $(BUILD)/$$d.log; \
+	done
 
 clean:
 	rm -rf $(BUILD) vectors

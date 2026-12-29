@@ -39,11 +39,18 @@ def run(cmd: list[str], cwd: Path, log: Path) -> str:
 
 
 def cell_counts(text: str) -> dict[str, int]:
-    """Parses the last 'stat' cell table of a Yosys log."""
-    block = text[text.rfind("Number of cells"):]
-    counts = {}
-    for name, n in re.findall(r"^\s+(\$?[A-Za-z0-9_]+)\s+(\d+)\s*$", block, flags=re.M):
-        counts[name] = counts.get(name, 0) + int(n)
+    """Parses the cell table written by the Yosys 'stat' command (one flat module).
+
+    Old Yosys prints "LUT4   57", newer versions print "57   LUT4".
+    """
+    counts: dict[str, int] = {}
+    for line in text.splitlines():
+        m = (re.fullmatch(r"\s+(?P<name>\$?[A-Za-z0-9_]+)\s+(?P<n>\d+)\s*", line)
+             or re.fullmatch(r"\s+(?P<n>\d+)\s+(?P<name>[A-Z][A-Z0-9_]*)\s*", line))
+        if m:
+            counts[m["name"]] = counts.get(m["name"], 0) + int(m["n"])
+    if not any(re.fullmatch(r"LUT\d", k) for k in counts):
+        sys.exit("no LUT count found in the Yosys output: the 'stat' format may have changed")
     return counts
 
 
@@ -51,8 +58,9 @@ def synth_one(top: str, sources: list[str], work: Path, logs: Path) -> dict:
     v = work / f"{top}.v"
     v.write_text(run(["sv2v", "--top", top, *[str(PROJ / s) for s in sources]], PROJ, logs / f"{top}_sv2v.log"))
 
-    xil = run(["yosys", "-p", f"read_verilog -defer {v}; synth_xilinx -top {top} -flatten; stat"], work, logs / f"{top}_xilinx.log")
-    c = cell_counts(xil)
+    stat = work / "stat.txt"
+    run(["yosys", "-p", f"read_verilog -defer {v}; synth_xilinx -top {top} -flatten; tee -o {stat} stat"], work, logs / f"{top}_xilinx.log")
+    c = cell_counts(stat.read_text())
     row = {
         "xilinx_lut": sum(n for k, n in c.items() if re.fullmatch(r"LUT\d", k)),
         "xilinx_ff": sum(n for k, n in c.items() if re.fullmatch(r"FD[A-Z]*", k)),
@@ -61,8 +69,8 @@ def synth_one(top: str, sources: list[str], work: Path, logs: Path) -> dict:
     }
 
     js = work / f"{top}.json"
-    ecp = run(["yosys", "-p", f"read_verilog -defer {v}; synth_ecp5 -top {top} -json {js}; stat"], work, logs / f"{top}_ecp5.log")
-    c = cell_counts(ecp)
+    run(["yosys", "-p", f"read_verilog -defer {v}; synth_ecp5 -top {top} -json {js}; tee -o {stat} stat"], work, logs / f"{top}_ecp5.log")
+    c = cell_counts(stat.read_text())
     row.update(ecp5_lut4=c.get("LUT4", 0), ecp5_ff=c.get("TRELLIS_FF", 0), ecp5_mult18=c.get("MULT18X18D", 0))
     pnr = run(["nextpnr-ecp5", "--85k", "--out-of-context", "--json", str(js), "--freq", "100",
                "--timing-allow-fail", "--seed", "1"], work, logs / f"{top}_nextpnr.log")

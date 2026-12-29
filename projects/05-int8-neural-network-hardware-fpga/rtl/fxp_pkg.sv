@@ -3,7 +3,7 @@
 // Requantization used everywhere:
 //     y_int8 = saturate_int8( (acc + 2^(SHIFT-1)) >>> SHIFT )
 // i.e. multiply the int32 accumulator by 2^-SHIFT with round-half-up, then clip.
-// The bit-exact Python twin of every function lives in golden/int8_ref.py.
+// The bit-exact Python twin of every function lives in reference/int8_ref.py.
 package fxp_pkg;
 
     // Arithmetic right shift by s bits with rounding (round half up).

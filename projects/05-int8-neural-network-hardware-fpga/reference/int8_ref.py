@@ -1,4 +1,4 @@
-"""Bit-exact Python reference ("golden model") for the INT8 RTL kernels.
+"""Bit-exact Python reference model for the INT8 RTL kernels.
 
 Every function here mirrors one in rtl/fxp_pkg.sv or a kernel in rtl/.
 The testbenches compare the hardware against vectors produced from this file,

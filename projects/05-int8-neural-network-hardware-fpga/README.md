@@ -2,15 +2,15 @@
 
 *INT8 neural-network kernels in SystemVerilog*
 
-> Fully-connected and depthwise-convolution layers built as INT8 hardware, checked bit-for-bit against a Python golden model.
+> Fully-connected and depthwise-convolution layers built as INT8 hardware, checked bit-for-bit against a Python reference model.
 
 **Learning path: step 5 of 7** · [← 04 Matrix multiplication in CUDA](../04-fast-matrix-multiplication-in-cuda) · [All projects](../../README.md) · [Next: 06 Binary NN hardware on FPGA →](../06-binary-neural-network-hardware-fpga)
 
 | You will learn | You need first |
 |---|---|
-| Integer-only inference in hardware: int32 accumulation, requantization by shift-round-clip, the area vs latency trade-off, and bit-exact verification against a golden model | Steps 02–04 (INT8 maths, GEMM), Verilog/SystemVerilog basics |
+| Integer-only inference in hardware: int32 accumulation, requantization by shift-round-clip, the area vs latency trade-off, and bit-exact verification against a reference model | Steps 02–04 (INT8 maths, GEMM), Verilog/SystemVerilog basics |
 
-**Status:** ✅ Verified and synthesized: golden model (18 pytest tests), five RTL testbenches with a protocol checker, synthesis for Xilinx 7-series and Lattice ECP5 (Yosys + nextpnr), and a requantization accuracy study
+**Status:** ✅ Verified and synthesized: reference model (18 pytest tests), five RTL testbenches with a protocol checker, synthesis for Xilinx 7-series and Lattice ECP5 (Yosys + nextpnr), and a requantization accuracy study
 
 ## Key result
 | Testbench | Check | Result |
@@ -68,13 +68,13 @@ end
 
 ## Verification flow
 ```
-golden/int8_ref.py ──► golden/gen_vectors.py ──► vectors/*.hex + config.svh
+reference/int8_ref.py ──► reference/gen_vectors.py ──► vectors/*.hex + config.svh
  (bit-exact model,       (200 random vectors; the first two          │
   10 pytest tests)        are all-127 / all-−128 saturation cases)   ▼
                                          tb/*.sv ($readmemh, compare every output,
                                                   check exact cycle counts)
 ```
-- The golden model also shows how a **float** layer becomes these integers (`quantize_fc_layer`): symmetric weight quantization, bias in accumulator units, smallest shift that avoids saturation.
+- The reference model also shows how a **float** layer becomes these integers (`quantize_fc_layer`): symmetric weight quantization, bias in accumulator units, smallest shift that avoids saturation.
 - All sizes come from one generated `config.svh`, so the RTL, the testbench and the model cannot disagree.
 - Every testbench is self-checking: it prints PASS or the first mismatch, and CI fails on a mismatch.
 
@@ -99,9 +99,9 @@ All inputs and outputs are registered in thin wrappers ([`synth/wrappers.sv`](sy
 4. **The TFLite-style requantizer costs 4 DSPs** (a 32 × 32 multiply) and limits the clock to 33.6 MHz unpipelined, against 96 MHz for the shift. The accuracy study below says when that is worth it.
 
 ## Requantization: power-of-two shift vs TFLite-style M0 × 2⁻ⁿ
-The kernels above requantize with a shift, so the output scale can only be a power of two. TFLite instead writes the real multiplier as M = M0 · 2⁻³¹ · 2⁻ⁿ with a 31-bit M0, so any scale can be used ([`fxp_pkg::requant_int8_m0`](rtl/fxp_pkg.sv), bit-exact against [`int8_ref.requant_int8_m0`](golden/int8_ref.py); ties round half up instead of TFLite's half away from zero, which differs only on exact ties).
+The kernels above requantize with a shift, so the output scale can only be a power of two. TFLite instead writes the real multiplier as M = M0 · 2⁻³¹ · 2⁻ⁿ with a 31-bit M0, so any scale can be used ([`fxp_pkg::requant_int8_m0`](rtl/fxp_pkg.sv), bit-exact against [`int8_ref.requant_int8_m0`](reference/int8_ref.py); ties round half up instead of TFLite's half away from zero, which differs only on exact ties).
 
-**Study** ([`golden/requant_study.py`](golden/requant_study.py)): 500 random FC layers (64 → 16, float weights, ReLU inputs), same int8 inputs and weights for both paths, compared with the float output.
+**Study** ([`reference/requant_study.py`](reference/requant_study.py)): 500 random FC layers (64 → 16, float weights, ReLU inputs), same int8 inputs and weights for both paths, compared with the float output.
 
 | | Power-of-two shift (this project) | M0 × 2⁻ⁿ |
 |---|---|---|
@@ -120,19 +120,20 @@ The kernels above requantize with a shift, so the output scale can only be a pow
 [`tb/fc_seq_protocol_checker.sv`](tb/fc_seq_protocol_checker.sv) runs inside the `int8_fc_seq` testbench and checks six rules on every clock: idle after reset, `done` is a one-cycle pulse, never `busy` and `done` together, exactly IN + 1 cycles from an accepted `start` to `done`, a `start` while busy is ignored (the testbench sends 20 of them), and `y_flat` changes only with `done`. **Negative test:** with a deliberately broken copy of the RTL that restarts on `start`, the checker reports the latency violation, so it can actually fail. The same rules as SystemVerilog Assertions, with cover points, for simulators that support SVA: [`sva/int8_fc_seq_sva.sv`](sva/int8_fc_seq_sva.sv).
 
 ## Extra: UART link
-[`uart/`](uart) contains a UART echo, a framed protocol with CRC-8 error checking, and a Python host client: the path for sending vectors to a real board.
+[`uart/`](uart) contains a UART echo, a framed protocol with CRC-8 error checking, and a Python host client: the path for sending vectors to a real board. Both are simulated in CI (`make uart`): the echo returns every byte, and the frame loopback sends 5 frames (0 to 255 payload bytes, one with a wrong CRC). There is no frame queue, so the host should wait for each reply.
 
 ## How to run
 ```bash
 pip install numpy pytest
 sudo apt install iverilog        # Icarus Verilog >= 11 (macOS: brew install icarus-verilog)
-make test     # golden-model unit tests (18)
+make test     # reference-model unit tests (18)
 make sim      # generate vectors and run all five testbenches
+make uart     # simulate the UART echo and the framed protocol
 
 # synthesis (needs sv2v, yosys, nextpnr-ecp5; about 10 minutes)
 python synth/run_synth.py
 # requantization accuracy study (about 1 minute)
-cd golden && python requant_study.py --layers 500
+cd reference && python requant_study.py --layers 500
 ```
 
 ## Layout
@@ -142,7 +143,7 @@ tb/       self-checking testbenches · fc_seq_protocol_checker.sv
 sva/      SystemVerilog Assertions for int8_fc_seq
 synth/    synthesis wrappers + run_synth.py (Xilinx 7-series, ECP5 + nextpnr)
 results/  synthesis.csv · requant_study (CSV, summary, plot)
-golden/   int8_ref.py (reference) · gen_vectors.py · test_int8_ref.py · requant_study.py
+reference/ int8_ref.py (reference) · gen_vectors.py · test_int8_ref.py · requant_study.py
 uart/     uart_echo · uart_frame_protocol (CRC-8) · host_tools (Python client)
 docs/     fixed-point and requantization · depthwise vs pointwise · latency and II
 ```

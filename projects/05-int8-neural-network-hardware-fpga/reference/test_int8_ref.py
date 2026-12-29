@@ -1,4 +1,4 @@
-"""Unit tests for the golden model (run: pytest golden/)."""
+"""Unit tests for the reference model (run: pytest reference/)."""
 import numpy as np
 import pytest
 

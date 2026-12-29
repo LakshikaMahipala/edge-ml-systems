@@ -8,7 +8,7 @@ It connects:
 - what to record
 - where artifacts live (JSON, metrics table, plots)
 
-1) Golden rules
+1) Main rules
 - Always warm up before measuring.
 - Always report p50 and p99 (not only average).
 - Always disclose configuration (device, batch, input size, torch version).

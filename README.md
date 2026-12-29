@@ -35,7 +35,7 @@ Every project states what was measured, how to reproduce it, and which results a
 ## Continuous integration
 Every push runs:
 - a syntax check of all Python code
-- golden-model unit tests for both FPGA projects (pytest)
+- reference-model unit tests for both FPGA projects (pytest)
 - RTL simulation of all five testbenches with Icarus Verilog (bit-exact comparison + cycle counts)
 
 ## Repository layout
@@ -48,7 +48,7 @@ projects/
   05-int8-neural-network-hardware-fpga/
   06-binary-neural-network-hardware-fpga/
   07-analog-gauge-reader-on-esp32/
-.github/workflows/ci.yml            Python checks, golden-model tests, RTL simulation
+.github/workflows/ci.yml            Python checks, reference-model tests, RTL simulation
 ```
 
 ## Skills

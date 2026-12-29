@@ -1,5 +1,5 @@
 // Streams random packed vectors into the XNOR-popcount core and checks every
-// result against golden/gen_vectors.py. Inputs arrive with random one-cycle
+// result against reference/gen_vectors.py. Inputs arrive with random one-cycle
 // gaps (word_valid low) and `start` coincides with the first word, to test
 // both stalls and back-to-back operation.
 `include "config.svh"

@@ -1,4 +1,4 @@
-// Checks int8_fc against golden vectors from golden/gen_vectors.py.
+// Checks int8_fc against reference vectors from reference/gen_vectors.py.
 `include "config.svh"
 `timescale 1ns/1ps
 module tb_int8_fc;
