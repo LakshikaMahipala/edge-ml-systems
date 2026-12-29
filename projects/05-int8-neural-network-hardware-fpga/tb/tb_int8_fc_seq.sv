@@ -1,4 +1,4 @@
-// Checks int8_fc_seq against golden vectors, and that latency is IN + 1 cycles.
+// Checks int8_fc_seq against reference vectors, and that latency is IN + 1 cycles.
 `include "config.svh"
 `timescale 1ns/1ps
 module tb_int8_fc_seq;

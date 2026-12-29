@@ -13,7 +13,7 @@ module uart_frame_rx #(
     input  logic       frame_ready,
     output logic [7:0] frame_len,
     output logic [7:0] frame_type,
-    output logic [7:0] frame_payload [MAX_PAYLOAD],
+    output logic [MAX_PAYLOAD-1:0][7:0] frame_payload,
     output logic       crc_ok
 );
     typedef enum logic [2:0] {WAIT_SOF, GET_LEN, GET_TYPE, GET_PAYLOAD, GET_CRC, HOLD} state_t;

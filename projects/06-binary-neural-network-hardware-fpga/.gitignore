@@ -1,3 +1,5 @@
 build/
 vectors/
 results/synthesis/logs/
+__pycache__/
+.pytest_cache/

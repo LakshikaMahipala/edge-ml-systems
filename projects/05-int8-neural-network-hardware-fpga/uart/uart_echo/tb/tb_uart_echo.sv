@@ -75,18 +75,21 @@ module tb_uart_echo;
 
         // send and expect echo
         foreach (sent[idx]) begin
-            send_uart_byte(sent[idx]);
-            recv_uart_byte(got);
+            // The echo starts during our stop bit, so listen while sending.
+            fork
+                send_uart_byte(sent[idx]);
+                recv_uart_byte(got);
+            join
 
             if (got !== sent[idx]) begin
                 $display("FAIL idx=%0d expected=%02x got=%02x", idx, sent[idx], got);
                 $finish;
             end else begin
-                $display("PASS idx=%0d byte=%02x", idx, got);
+                $display("  ok idx=%0d byte=%02x", idx, got);
             end
         end
 
-        $display("ALL PASS");
+        $display("PASS tb_uart_echo: all bytes echoed");
         $finish;
     end
 

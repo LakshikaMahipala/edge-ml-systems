@@ -1,3 +1,6 @@
 build/
 vectors/
 results/synthesis/logs/
+sim_out/
+__pycache__/
+.pytest_cache/

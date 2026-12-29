@@ -1,5 +1,5 @@
 // Binary layer: streams 100 random input vectors through 16 neurons and checks every
-// dot product and every sign-activation output bit against golden/gen_vectors.py.
+// dot product and every sign-activation output bit against reference/gen_vectors.py.
 `include "config.svh"
 `timescale 1ns/1ps
 module tb_bnn_layer;

@@ -6,7 +6,7 @@
 // - OUT x IN multipliers: one output vector per clock if registered outside.
 //   Best for small layers; see int8_fc_seq.sv for the resource-saving version.
 // - Weights/biases are ROMs initialised from hex files produced by
-//   golden/gen_vectors.py (Vivado and Quartus infer ROMs from $readmemh).
+//   reference/gen_vectors.py (Vivado and Quartus infer ROMs from $readmemh).
 // - Vectors are flattened into packed buses (element i = bits [8*i +: 8]) for
 //   portability across simulators and synthesis tools.
 module int8_fc #(

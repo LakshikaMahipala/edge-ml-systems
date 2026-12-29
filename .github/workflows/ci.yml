@@ -6,7 +6,7 @@ on:
 
 jobs:
   python:
-    name: Python checks and golden-model tests
+    name: Python checks and reference-model tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,9 +16,9 @@ jobs:
       - run: pip install numpy pandas matplotlib pytest
       - name: Syntax check all Python files
         run: python -m compileall -q projects
-      - name: INT8 kernel golden model
+      - name: INT8 kernel reference model
         run: make -C projects/05-int8-neural-network-hardware-fpga test
-      - name: BNN golden model
+      - name: BNN reference model
         run: make -C projects/06-binary-neural-network-hardware-fpga test
 
   rtl:
@@ -33,5 +33,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y iverilog
       - name: INT8 kernels (fxp ops, FC, sequential FC, depthwise conv)
         run: make -C projects/05-int8-neural-network-hardware-fpga sim
+      - name: UART echo and frame protocol
+        run: make -C projects/05-int8-neural-network-hardware-fpga uart
       - name: BNN XNOR-popcount core
         run: make -C projects/06-binary-neural-network-hardware-fpga sim

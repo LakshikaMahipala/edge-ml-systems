@@ -10,7 +10,7 @@
 |---|---|
 | Quantization taken to 1 bit: why a ±1 dot product equals 2·popcount(XNOR) − n, how an adder-tree popcount works, and how a testbench catches a same-cycle corner case | Step 05 (INT8 hardware and its verification flow) |
 
-**Status:** ✅ Verified and synthesized: golden model (9 pytest tests); dot core and a 16-neuron binary layer with sign activation, each simulated for 32-, 64- and 128-bit words; synthesis for Xilinx 7-series and ECP5, compared with the INT8 core of step 05 · one handshake bug found and fixed
+**Status:** ✅ Verified and synthesized: reference model (9 pytest tests); dot core and a 16-neuron binary layer with sign activation, each simulated for 32-, 64- and 128-bit words; synthesis for Xilinx 7-series and ECP5, compared with the INT8 core of step 05 · one handshake bug found and fixed
 
 ## Key result
 A 32-element **binary** dot product needs **158 LUTs and no DSP blocks** (Xilinx 7-series) and runs at **70.9 MHz** on ECP5. The **INT8** dot product of the same length needs **32 DSP blocks** (ECP5: 2,012 LUT4 + 32 multipliers) and reaches only **34.8 MHz**.
@@ -88,9 +88,9 @@ Same flow as [step 05](../05-int8-neural-network-hardware-fpga#synthesis-results
 4. **The price is accuracy, not hardware**: binary networks lose accuracy on hard tasks, which is why first and last layers usually stay INT8.
 
 ## Verification
-- [`golden/bnn_ref.py`](golden/bnn_ref.py): bit-exact model, plus a test that XNOR-popcount equals the plain ±1 dot product for lengths 32–1024
+- [`reference/bnn_ref.py`](reference/bnn_ref.py): bit-exact model, plus a test that XNOR-popcount equals the plain ±1 dot product for lengths 32–1024
 - [`tb/tb_bnn_dot.sv`](tb/tb_bnn_dot.sv): 500 random 256-bit vectors plus all-agree (+256) and all-disagree (−256) cases, streamed with random stalls, for 32-, 64- and 128-bit words
-- [`tb/tb_bnn_layer.sv`](tb/tb_bnn_layer.sv): 100 input vectors through 16 neurons; every dot product and every sign bit compared with [`bnn_ref.binary_layer`](golden/bnn_ref.py), for all three word widths
+- [`tb/tb_bnn_layer.sv`](tb/tb_bnn_layer.sv): 100 input vectors through 16 neurons; every dot product and every sign bit compared with [`bnn_ref.binary_layer`](reference/bnn_ref.py), for all three word widths
 
 ## How to run
 ```bash
@@ -107,7 +107,7 @@ rtl/      popcount32.v · xnor_popcount_dot.v (any multiple of 32 bits) · bnn_l
 tb/       tb_bnn_dot.sv (random stalls) · tb_bnn_layer.sv
 synth/    synthesis wrappers + run_synth.py
 results/  synthesis.csv
-golden/   bnn_ref.py · gen_vectors.py · tests
+reference/ bnn_ref.py · gen_vectors.py · tests
 ```
 
 ## Limitations and next steps

@@ -1,4 +1,4 @@
-// Checks dwconv1d_int8 against golden vectors, and its cycle count.
+// Checks dwconv1d_int8 against reference vectors, and its cycle count.
 `include "config.svh"
 `timescale 1ns/1ps
 module tb_dwconv1d_int8;

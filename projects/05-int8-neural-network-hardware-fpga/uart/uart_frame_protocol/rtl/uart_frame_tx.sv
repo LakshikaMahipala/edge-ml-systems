@@ -1,3 +1,10 @@
+// Sends one frame as bytes: SOF (0xA5), LEN, TYPE, payload, CRC-8.
+//
+// The frame is copied when it is accepted (frame_valid && frame_ready), so the
+// receiver may start overwriting its outputs with the next frame straight away.
+// There is no queue: if a whole new frame arrives before this one has been sent, the
+// receiver waits and misses the bytes after it. The host should wait for each reply.
+// The CRC is updated as each byte is sent, instead of over the whole payload at once.
 module uart_frame_tx #(
     parameter int MAX_PAYLOAD = 255
 )(
@@ -9,7 +16,7 @@ module uart_frame_tx #(
     output logic       frame_ready,
     input  logic [7:0] frame_len,
     input  logic [7:0] frame_type,
-    input  logic [7:0] frame_payload [MAX_PAYLOAD],
+    input  logic [MAX_PAYLOAD-1:0][7:0] frame_payload,
 
     // Byte stream output to UART TX
     output logic       tx_valid,
@@ -19,30 +26,8 @@ module uart_frame_tx #(
     typedef enum logic [2:0] {IDLE, SOF, LEN, TYPE, PAYLOAD, CRC} state_t;
     state_t st;
 
-    logic [7:0] idx;
-    logic [7:0] crc_val;
-
-    // Simple combinational CRC for v0 (since payload small). For MAX payload, you'd stream CRC.
-    function automatic [7:0] crc8_calc(input [7:0] len, input [7:0] typ, input logic [7:0] payload [MAX_PAYLOAD]);
-        integer i;
-        reg [7:0] c;
-        reg [7:0] b;
-        begin
-            c = 8'h00;
-            // local helper: crc update (same poly as crc8.sv)
-            for (i=0; i<1; i=i+1) begin end
-            // update with LEN
-            b = len; c = crc8_byte(c,b);
-            // update with TYPE
-            b = typ; c = crc8_byte(c,b);
-            // payload
-            for (i=0; i<len; i=i+1) begin
-                b = payload[i];
-                c = crc8_byte(c,b);
-            end
-            crc8_calc = c;
-        end
-    endfunction
+    logic [7:0] len_q, type_q, idx, crc_val;
+    logic [MAX_PAYLOAD-1:0][7:0] payload_q;
 
     function automatic [7:0] crc8_byte(input [7:0] c, input [7:0] d);
         integer i;
@@ -59,47 +44,46 @@ module uart_frame_tx #(
         end
     endfunction
 
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            st <= IDLE;
-            idx <= 0;
-            crc_val <= 0;
-        end else begin
-            if (st == IDLE) begin
-                if (frame_valid) begin
-                    idx <= 0;
-                    crc_val <= crc8_calc(frame_len, frame_type, frame_payload);
-                    st <= SOF;
-                end
-            end else if (tx_ready) begin
-                case (st)
-                    SOF:     st <= LEN;
-                    LEN:     st <= TYPE;
-                    TYPE:    st <= (frame_len == 0) ? CRC : PAYLOAD;
-                    PAYLOAD: st <= (idx+1 >= frame_len) ? CRC : PAYLOAD;
-                    CRC:     st <= IDLE;
-                    default: st <= IDLE;
-                endcase
-
-                if (st == PAYLOAD) idx <= idx + 1;
-                else idx <= 0;
-            end
-        end
-    end
+    assign frame_ready = (st == IDLE);
+    assign tx_valid    = (st != IDLE);
 
     always_comb begin
-        frame_ready = (st == IDLE);
-
-        tx_valid = (st != IDLE);
-        tx_byte  = 8'h00;
-
         case (st)
             SOF:     tx_byte = 8'hA5;
-            LEN:     tx_byte = frame_len;
-            TYPE:    tx_byte = frame_type;
-            PAYLOAD: tx_byte = frame_payload[idx];
+            LEN:     tx_byte = len_q;
+            TYPE:    tx_byte = type_q;
+            PAYLOAD: tx_byte = payload_q[idx];
             CRC:     tx_byte = crc_val;
             default: tx_byte = 8'h00;
         endcase
+    end
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            st      <= IDLE;
+            idx     <= 0;
+            crc_val <= 0;
+        end else if (st == IDLE) begin
+            if (frame_valid) begin
+                len_q   <= frame_len;
+                type_q  <= frame_type;
+                payload_q <= frame_payload;
+                idx     <= 0;
+                crc_val <= 8'h00;
+                st      <= SOF;
+            end
+        end else if (tx_ready) begin
+            if (st == LEN || st == TYPE || st == PAYLOAD) crc_val <= crc8_byte(crc_val, tx_byte);
+            case (st)
+                SOF:     st <= LEN;
+                LEN:     st <= TYPE;
+                TYPE:    st <= (len_q == 0) ? CRC : PAYLOAD;
+                PAYLOAD: begin
+                    idx <= idx + 1'b1;
+                    if (idx == len_q - 1'b1) st <= CRC;
+                end
+                default: st <= IDLE;
+            endcase
+        end
     end
 endmodule

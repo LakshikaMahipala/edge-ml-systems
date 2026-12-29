@@ -1,4 +1,4 @@
-// Bit-exact check of fxp_pkg::requant_int8_m0 against golden/int8_ref.py (2,000 cases,
+// Bit-exact check of fxp_pkg::requant_int8_m0 against reference/int8_ref.py (2,000 cases,
 // including int32 extremes and multipliers from 2^-24 to almost 1).
 `include "config.svh"
 `timescale 1ns/1ps
